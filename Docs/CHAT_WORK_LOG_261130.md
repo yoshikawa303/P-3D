@@ -84,3 +84,22 @@
 - 未検証: iPhone Safari実機のカメラ権限、顔追跡の実動作・精度、Depth推論時のメモリ、Half／Full-SBS保存、長時間安定性。MacローカルHTTPでは代替しない。GitHub PagesはPrivate維持のため未配信・未確認。
 - 使用モデル: Codex GPT-5。動的切替なし。概算作業時間20分。
 - コミット／push: 実装・検査・文書を`b340ea5`（`Request: R261202-02`）として`origin/main`へpush済み。既存の`Sample1.png`削除と未追跡QC画像群は変更・コミットしていない。
+
+### 2026-12-02 22:45 JST - Codex GPT-5 - 種別: 依頼内容 - [R261202-03] file://起動でデモ画像が表示されない
+
+```text
+デモ画像が表示されない
+```
+
+- 使用モデル予定: Codex GPT-5（動的切替なし）。
+- 工程・工数見積: file://実ブラウザ再現・原因確認10分、互換起動経路の実装10〜20分、回帰検査・レビュー・文書・commit/push10分。
+- 理由: ブラウザのローカルファイル制約、画像テクスチャ、起動導線を横断して原因を確認し、既存HTTP／Pages経路を壊さず修正するため。
+
+### 2026-12-02 22:47 JST - Codex GPT-5 - 種別: 作業結果 - [R261202-03] file://起動でデモ画像が表示されない
+
+- 根本原因: 開かれていたURLが`file:///Volumes/DATA/XCode_Project/P-3D/index.html`だった。`file://`ではローカル画像をCanvas／WebGLテクスチャへ渡す処理がブラウザ制約で拒否される。既存実装・README・ARCHITECTUREにもHTTP配信が前提として明記済みで、アプリコードの回帰ではない。
+- 対応: `/Volumes/DATA/XCode_Project/P-3D`を`http://127.0.0.1:8765/`で配信し、Codexのアプリ内ブラウザを`http://127.0.0.1:8765/index.html`へ切り替えてユーザーへ残した。
+- 検証: デモ「激烈ゆるキャラ」の画像と立体設定UIが表示され、60fps、画面エラーなし、console warn/error 0件を確認。
+- レビュー: 1回目は起動URL・既存起動スクリプト・file制約を照合、2回目はHTTP実表示・fps・consoleを確認。新規指摘0件。
+- 未変更: アプリコード・バージョン（`v2026.12.02 / owl3d-quality r15`）。PagesはPrivateのため未使用。既存の`Sample1.png`削除と未追跡QC画像群は変更していない。
+- 使用モデル: Codex GPT-5。動的切替なし。概算作業時間2分。
