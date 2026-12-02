@@ -340,6 +340,7 @@ select:disabled,input:disabled,.winBtn:disabled{opacity:.42;cursor:not-allowed}
       <div class="hint" id="segTierHint">標準はMediaPipe＋MODNet＋文字領域モデル（小容量、合計約9MB）。高精度はトライマップ型のViTMatteを追加で取得し、人物の輪郭の帯だけを細かく判定します（初回約28MBの通信、1枚あたり数秒。失敗時は標準で処理します）。</div>
       <div class="tripleButtons">
         <button id="autoPerson" class="ibtn secondary"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>人物分離</span></button>
+        <button id="autoDepth" class="ibtn secondary" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h18M5 12h14M8 17h8"/></svg><span>Depth自動</span></button>
         <button id="layerFromMask" class="ibtn" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 12 9 5 9-5"/></svg><span>2層化</span></button>
         <button id="clearMaps" class="ibtn secondary"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg><span>解除</span></button>
       </div>
@@ -349,7 +350,7 @@ select:disabled,input:disabled,.winBtn:disabled{opacity:.42;cursor:not-allowed}
         <div class="row"><button id="lfStart" class="winBtn" type="button" disabled>修正画面を開く</button></div>
       </details>
       <label class="check"><input id="contourCrop" type="checkbox" disabled>マスク外を透明化</label>
-      <div class="row"><label for="cropFeather">ぼかし</label><input id="cropFeather" type="range" min="0" max="0.08" step="0.002" value="0.012" disabled></div><div class="hint">背景と透過PNGのキャラ／手前人物を別々に選べます。片方だけを差し替えた場合は、現在表示中のもう一方を維持します。 自動分離または人物／物体マスクを使い、キャラを透過前景へ分けます。隠れた背景は生成AIではなく端末内の近傍色補完で自然につなぐ擬似処理です。画像は外部へ送信しません。 人物自動分離または人物／物体マスク読込後に利用できます。元画像とマスクは変更しません。</div>
+      <div class="row"><label for="cropFeather">ぼかし</label><input id="cropFeather" type="range" min="0" max="0.08" step="0.002" value="0.012" disabled></div><div class="hint">背景と透過PNGのキャラ／手前人物を別々に選べます。片方だけを差し替えた場合は、現在表示中のもう一方を維持します。 Depth自動生成は初回に約27MBのモデルを取得し、画像と推論は端末内だけで処理します。自動分離または人物／物体マスクを使い、キャラを透過前景へ分けます。隠れた背景は生成AIではなく端末内の近傍色補完で自然につなぐ擬似処理です。画像は外部へ送信しません。 人物自動分離または人物／物体マスク読込後に利用できます。元画像とマスクは変更しません。</div>
     </details>
     </section>
 
@@ -512,6 +513,7 @@ select:disabled,input:disabled,.winBtn:disabled{opacity:.42;cursor:not-allowed}
       <option value="5">トリックポータル3D</option>
     </select></div>
     <div class="row"><label for="effectStrength">効果強度</label><input id="effectStrength" type="range" min="0" max="1" step="0.01" value="0.65"></div>
+    <div class="row"><label for="depthComfort">立体感</label><select id="depthComfort"><option value="comfort">Comfort</option><option value="standard" selected>Standard</option><option value="pop">Pop</option><option value="custom">カスタム</option></select></div>
     <div class="row"><label for="depth">視差量</label><input id="depth" type="range" min="0" max="0.10" step="0.001" value="0.040"></div>
     <label class="check"><input id="combineEffects" type="checkbox">複合</label><div class="hint">OFF時は単独モード、ON時はチェックした処理を同時適用します。人物分離後はDepth多層＋トリックポータルの組み合わせが効果的です。</div>
     <div class="checks" id="effectChecks">
@@ -524,7 +526,13 @@ select:disabled,input:disabled,.winBtn:disabled{opacity:.42;cursor:not-allowed}
     <div class="effectControl"><label class="check"><input id="enableSpatial" type="checkbox" checked>空間強調</label><input id="spatialStrength" aria-label="空間強調量" type="range" min="0" max="1" step="0.01" value="0.72"></div>
     <div class="row"><label for="zeroParallax">基準面</label><input id="zeroParallax" type="range" min="0.15" max="0.80" step="0.01" value="0.45"></div>
     <div class="row"><label for="viewDepth">前後視点</label><input id="viewDepth" type="range" min="-1" max="1" step="0.01" value="0"></div>
-    <div class="hint">画面面を基準に手前／奥を逆方向へ動かし、遮蔽・背後影・近接ズームを同期します。通常画面の1人向け視点追従で、左右眼別のステレオ映像ではありません。</div>
+    <div class="effectControl"><label class="check"><input id="enableMesh" type="checkbox" checked>2.5Dメッシュ</label><input id="meshStrength" aria-label="2.5Dメッシュ強度" type="range" min="0" max="1" step="0.01" value="0.60"></div>
+    <div class="hint">Depth Mapがある場合は64×64のメッシュを奥行き方向へ変形し、視点に応じたOff-Axis投影を加えます。Comfortは揺れや眼精疲労を抑え、Popは立体感を強めます。</div>
+    <details class="fold"><summary>SBS画像出力</summary>
+      <div class="row"><label for="sbsEyeSeparation">眼間視差</label><input id="sbsEyeSeparation" type="range" min="0.01" max="0.08" step="0.001" value="0.035"></div>
+      <div class="buttons"><button id="saveHalfSBS" class="secondary" type="button">Half-SBS保存</button><button id="saveFullSBS" class="secondary" type="button">Full-SBS保存</button></div>
+      <div class="hint">現在の静止フレームを左右眼の別視点で描画してPNG保存します。Half-SBSは横幅を維持、Full-SBSは左右各フル幅です。</div>
+    </details>
     <div class="row"><label for="edgeCleanup">輪郭補正</label><input id="edgeCleanup" type="range" min="0" max="1" step="0.01" value="0.62"></div>
     <div class="row"><label for="hologramNearSuppression">手前ホロ抑制</label><input id="hologramNearSuppression" type="range" min="0" max="1" step="0.01" value="0.55"></div>
     <details class="fold"><summary>微振動調整</summary><div class="hint">上下は横より小さく抑えています。大きな上下移動は呼吸ではなく画面振動に見えやすいため、必要な場合だけ増やしてください。</div>
@@ -572,6 +580,7 @@ select:disabled,input:disabled,.winBtn:disabled{opacity:.42;cursor:not-allowed}
       <button id="startTilt" class="secondary" type="button">傾き開始</button>
       <button id="calibrateTilt" class="secondary" type="button" disabled>中央合わせ</button>
     </div>
+    <button id="calibrateFace" class="secondary" type="button" disabled>顔追跡を中央合わせ</button>
     </section>
     </div>
 
@@ -601,7 +610,7 @@ select:disabled,input:disabled,.winBtn:disabled{opacity:.42;cursor:not-allowed}
 <script>
 (() => {
 const $ = s => document.querySelector(s);
-const APP_VERSION="2026.10.28", APP_BUILD="live2d-parts r14";
+const APP_VERSION="2026.12.02", APP_BUILD="owl3d-quality r15";
 const stage=$("#stage"), canvas=$("#gl"), guideCanvas=$("#guide"), guideContext=guideCanvas.getContext("2d"), video=$("#cam"), statusEl=$("#status"), fpsEl=$("#fps"), errEl=$("#err"), panel=$("#panel"), panelToggle=$("#panelToggle"), demoNext=$("#demoNext");
 const gl=canvas.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:"high-performance"});
 
@@ -620,10 +629,19 @@ function compile(type,src){
 
 const vs=`
 attribute vec2 a_pos;
+attribute float a_meshDepth;
+uniform vec2 u_meshView;
+uniform float u_meshStrength;
+uniform float u_meshZeroParallax;
 varying vec2 v_uv;
 void main(){
   v_uv=(a_pos+1.0)*0.5;
-  gl_Position=vec4(a_pos,0.0,1.0);
+  float relativeDepth=(a_meshDepth-u_meshZeroParallax)*u_meshStrength;
+  float edge=min(min(v_uv.x,1.0-v_uv.x),min(v_uv.y,1.0-v_uv.y));
+  float edgePin=smoothstep(0.0,0.07,edge);
+  vec2 offAxis=-u_meshView*vec2(0.075,0.055)*relativeDepth*edgePin;
+  float perspectiveW=1.0-relativeDepth*0.045;
+  gl_Position=vec4(a_pos+offAxis,-relativeDepth*0.30,perspectiveW);
 }`;
 
 const fs=`
@@ -1523,12 +1541,35 @@ canvas.addEventListener("webglcontextrestored",()=>{
   errEl.textContent="描画コンテキストが破棄されました。必要なら先にリグ設定を保存し、画面を再読み込みしてください。";
 });
 
+const DEPTH_GRID_SEGMENTS=64;
+function createDepthGrid(segments=DEPTH_GRID_SEGMENTS){
+  const positions=[],depths=[],indices=[];
+  for(let y=0;y<=segments;y++)for(let x=0;x<=segments;x++){
+    positions.push(x/segments*2-1,y/segments*2-1);
+    depths.push(0.5);
+  }
+  for(let y=0;y<segments;y++)for(let x=0;x<segments;x++){
+    const a=y*(segments+1)+x,b=a+1,c=a+segments+1,d=c+1;
+    indices.push(a,b,c,c,b,d);
+  }
+  return {positions:new Float32Array(positions),depths:new Float32Array(depths),indices:new Uint16Array(indices)};
+}
+const depthGrid=createDepthGrid();
 const b=gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER,b);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+gl.bufferData(gl.ARRAY_BUFFER,depthGrid.positions,gl.STATIC_DRAW);
 const a=gl.getAttribLocation(prog,"a_pos");
 gl.enableVertexAttribArray(a);
 gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+const meshDepthBuffer=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,meshDepthBuffer);
+gl.bufferData(gl.ARRAY_BUFFER,depthGrid.depths,gl.DYNAMIC_DRAW);
+const aMeshDepth=gl.getAttribLocation(prog,"a_meshDepth");
+gl.enableVertexAttribArray(aMeshDepth);
+gl.vertexAttribPointer(aMeshDepth,1,gl.FLOAT,false,0,0);
+const depthGridIndexBuffer=gl.createBuffer();
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,depthGridIndexBuffer);
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,depthGrid.indices,gl.STATIC_DRAW);
 
 const tex=gl.createTexture();
 gl.activeTexture(gl.TEXTURE0);
@@ -1561,7 +1602,7 @@ gl.activeTexture(gl.TEXTURE0);
 gl.bindTexture(gl.TEXTURE_2D,tex);
 
 const U={};
-["u_tex","u_depthTex","u_subjectMaskTex","u_backgroundTex","u_foregroundTex","u_cameraBackgroundTex","u_frontTex","u_hasFront","u_view","u_viewNear","u_viewMid","u_viewFar","u_depth","u_center","u_radius","u_imgAspect","u_screenAspect","u_effectMode","u_effectStrength","u_time","u_texelSize","u_motionScale","u_hasDepthMap","u_hasSubjectMask","u_lightDirection","u_lightingStrength","u_enableHologram","u_enableRelief","u_enableVibration","u_enableDepthLayers","u_enableTrickPortal","u_hologramStrength","u_reliefStrength","u_vibrationStrength","u_vibrationTuning","u_depthLayerStrength","u_trickPortalStrength","u_edgeCleanup","u_hologramNearSuppression","u_contourCrop","u_cropFeather","u_spatialEnhance","u_spatialStrength","u_zeroParallax","u_viewZ","u_hasLayeredDemo","u_bgLayerStrength","u_characterScale","u_characterOffset","u_autoRigEnabled","u_bodyMotion","u_headMotion","u_materialMotion","u_propMotion","u_corePartEnabled","u_corePartAngles","u_corePartRigid","u_extraPartAngles","u_extraPartAngles2","u_extraPartAngles3","u_extraPartRigid","u_extraPartRigid2","u_extraPartRigid3","u_coreShape","u_extraShape","u_extraShape2","u_extraShape3","u_extraHair","u_extraHair2","u_extraHair3","u_hairColor","u_coreLayer","u_extraLayer","u_extraLayer2","u_extraLayer3","u_hairWave","u_faceBands","u_eyeL","u_eyeR","u_mouthR","u_clothR","u_featureGain","u_legacyFace","u_featureExpr","u_rigCenters","u_rigRadii","u_bodyRegion","u_materialRegion","u_extraRegion0","u_extraRegion1","u_extraRegion2","u_extraRegion3","u_extraRegion4","u_extraRegion5","u_extraRegion6","u_extraRegion7","u_extraRegion8","u_extraRegion9","u_extraRegion10","u_extraRegion11","u_extraMotion0","u_extraMotion1","u_extraMotion2","u_extraMotion3","u_extraMotion4","u_extraMotion5","u_extraMotion6","u_extraMotion7","u_extraMotion8","u_extraMotion9","u_extraMotion10","u_extraMotion11","u_groundAnchor","u_motionRange","u_standeeMode","u_live2dMotion","u_debugLayerMode","u_debugShowBackground","u_debugShowCharacter","u_useCameraBackground","u_cameraAspect","u_cameraMirror","u_fgGain","u_lightColor","u_sceneLightDir","u_sceneLook","u_footSpan","u_shadowDir","u_maskTex","u_fillTex","u_maskActive","u_maskTexel","u_maskBox0","u_maskBox1","u_maskBox2","u_maskBox3","u_maskAnchor01","u_maskAnchor23","u_maskFollow","u_featureAngle","u_featureAngle2","u_featureShape","u_featureShape2","u_featureMotion0","u_featureMotion1","u_featureMotion2","u_featureMotion3","u_browL","u_browR","u_neckR","u_featureGain2"].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+["u_tex","u_depthTex","u_subjectMaskTex","u_backgroundTex","u_foregroundTex","u_cameraBackgroundTex","u_frontTex","u_hasFront","u_view","u_viewNear","u_viewMid","u_viewFar","u_depth","u_center","u_radius","u_imgAspect","u_screenAspect","u_effectMode","u_effectStrength","u_time","u_texelSize","u_motionScale","u_hasDepthMap","u_hasSubjectMask","u_lightDirection","u_lightingStrength","u_enableHologram","u_enableRelief","u_enableVibration","u_enableDepthLayers","u_enableTrickPortal","u_hologramStrength","u_reliefStrength","u_vibrationStrength","u_vibrationTuning","u_depthLayerStrength","u_trickPortalStrength","u_edgeCleanup","u_hologramNearSuppression","u_contourCrop","u_cropFeather","u_spatialEnhance","u_spatialStrength","u_zeroParallax","u_viewZ","u_meshView","u_meshStrength","u_meshZeroParallax","u_hasLayeredDemo","u_bgLayerStrength","u_characterScale","u_characterOffset","u_autoRigEnabled","u_bodyMotion","u_headMotion","u_materialMotion","u_propMotion","u_corePartEnabled","u_corePartAngles","u_corePartRigid","u_extraPartAngles","u_extraPartAngles2","u_extraPartAngles3","u_extraPartRigid","u_extraPartRigid2","u_extraPartRigid3","u_coreShape","u_extraShape","u_extraShape2","u_extraShape3","u_extraHair","u_extraHair2","u_extraHair3","u_hairColor","u_coreLayer","u_extraLayer","u_extraLayer2","u_extraLayer3","u_hairWave","u_faceBands","u_eyeL","u_eyeR","u_mouthR","u_clothR","u_featureGain","u_legacyFace","u_featureExpr","u_rigCenters","u_rigRadii","u_bodyRegion","u_materialRegion","u_extraRegion0","u_extraRegion1","u_extraRegion2","u_extraRegion3","u_extraRegion4","u_extraRegion5","u_extraRegion6","u_extraRegion7","u_extraRegion8","u_extraRegion9","u_extraRegion10","u_extraRegion11","u_extraMotion0","u_extraMotion1","u_extraMotion2","u_extraMotion3","u_extraMotion4","u_extraMotion5","u_extraMotion6","u_extraMotion7","u_extraMotion8","u_extraMotion9","u_extraMotion10","u_extraMotion11","u_groundAnchor","u_motionRange","u_standeeMode","u_live2dMotion","u_debugLayerMode","u_debugShowBackground","u_debugShowCharacter","u_useCameraBackground","u_cameraAspect","u_cameraMirror","u_fgGain","u_lightColor","u_sceneLightDir","u_sceneLook","u_footSpan","u_shadowDir","u_maskTex","u_fillTex","u_maskActive","u_maskTexel","u_maskBox0","u_maskBox1","u_maskBox2","u_maskBox3","u_maskAnchor01","u_maskAnchor23","u_maskFollow","u_featureAngle","u_featureAngle2","u_featureShape","u_featureShape2","u_featureMotion0","u_featureMotion1","u_featureMotion2","u_featureMotion3","u_browL","u_browR","u_neckR","u_featureGain2"].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 gl.uniform1i(U.u_tex,0);
 gl.uniform1i(U.u_depthTex,1);
 gl.uniform1i(U.u_subjectMaskTex,2);
@@ -1572,6 +1613,7 @@ gl.uniform1i(U.u_frontTex,6);
 
 let imgAspect=1,imgWidth=1,imgHeight=1,hasImage=false,sourceImage=null;
 let hasDepthMap=false,hasSubjectMask=false,depthSource="中心近似",maskSource="中心近似";
+let depthMapCanvas=null,depthSessionPromise=null,depthGenerationSerial=0;
 let hasFrontLayer=false,currentSubjectOverlay=null,hasLayeredDemo=false,demoLoadSerial=0,backgroundLayerSource=null,foregroundLayerSource=null;
 let rigSessionId=0;
 let activeRigProfile=null,inferredRigProfile=null,activeRigParts=[],inferredRigParts=[],activeBonePoints=[],inferredBonePoints=[],activeStandee=false;
@@ -1587,11 +1629,14 @@ let targetX=0,targetY=0,targetZ=0,viewX=0,viewY=0,viewZ=0,nearViewX=0,nearViewY=
 let pointerTargetX=0,pointerTargetY=0,gazeTargetX=0,gazeTargetY=0,tiltTargetX=0,tiltTargetY=0;
 let tiltOn=false,tiltBeta=0,tiltGamma=0,tiltBaselineBeta=0,tiltBaselineGamma=0,cameraAspect=1;
 let faceScaleBaseline=0,lastRenderTime=performance.now();
+const FACE_LOSS_HOLD_MS=260,FACE_CALIBRATION_FRAMES=18;
+let faceCalibrationSamples=[],faceNeutral={x:.5,y:.5,scale:0},faceFiltered={x:0,y:0,z:0},faceLastMeasurement=null,faceLastSeen=0,faceInferenceMs=24;
 const VISION_MODULE_URL="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/vision_bundle.mjs";
 const VISION_WASM_URL="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm";
 const FACE_MODEL_URL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const PERSON_SEGMENTER_MODEL_URL="https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite";
 const POSE_MODEL_URL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const DEPTH_MODEL_URL="https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx";
 
 let cameraSession=0,detectFailStreak=0,tiltNeedBaseline=false;
 let cameraNotice="",faceLandmarker=null,cameraOn=false,trackingOn=false,startingFace=false,stream=null,lastDetect=0,lastVideoTime=-1;
@@ -4101,6 +4146,9 @@ function clearMaps({announce=true,preserveCharacterPlacement=false}={}){
   recognitionBounds=null;
   recognitionGuideCanvas=null;
   subjectMaskCanvas=null;
+  depthMapCanvas=null;
+  depthGenerationSerial++;
+  updateDepthMesh(null);
   depthSource="中心近似";
   maskSource="中心近似";
   if(!preserveCharacterPlacement)resetCharacterPlacement();
@@ -4120,6 +4168,83 @@ function uploadMapImage(texture,unit,img){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D,tex);
+}
+
+function updateDepthMesh(source){
+  const size=DEPTH_GRID_SEGMENTS+1,values=new Float32Array(size*size);
+  values.fill(0.5);
+  if(source){
+    const sample=document.createElement("canvas");sample.width=sample.height=size;
+    const context=sample.getContext("2d",{willReadFrequently:true});
+    context.drawImage(source,0,0,size,size);
+    const pixels=context.getImageData(0,0,size,size).data;
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const sourceY=size-1-y,offset=(sourceY*size+x)*4;
+      values[y*size+x]=(pixels[offset]+pixels[offset+1]+pixels[offset+2])/(255*3);
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,meshDepthBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,values,gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);
+}
+
+function normalizeRelativeDepth(values){
+  const finite=Array.from(values,Number).filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!finite.length)return new Uint8ClampedArray(values.length);
+  const low=finite[Math.floor((finite.length-1)*0.02)],high=finite[Math.floor((finite.length-1)*0.98)];
+  const span=Math.max(1e-6,high-low),result=new Uint8ClampedArray(values.length);
+  for(let index=0;index<values.length;index++)result[index]=Math.round(Math.max(0,Math.min(1,(values[index]-low)/span))*255);
+  return result;
+}
+
+function loadDepthSession(){
+  if(depthSessionPromise)return depthSessionPromise;
+  const base="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  depthSessionPromise=(async()=>{
+    const ort=await import(base+"ort.min.mjs");
+    ort.env.wasm.wasmPaths=base;ort.env.wasm.numThreads=1;
+    const session=await withTimeout(ort.InferenceSession.create(DEPTH_MODEL_URL,{executionProviders:["wasm"],graphOptimizationLevel:"all"}),90000,"Depthモデルの読込");
+    return {ort,session};
+  })().catch(error=>{depthSessionPromise=null;throw error});
+  return depthSessionPromise;
+}
+
+async function generateDepthOnDevice(){
+  if(!sourceImage||!hasImage)return;
+  const button=$("#autoDepth"),serial=++depthGenerationSerial,epoch=imageEpoch();
+  button.disabled=true;button.querySelector("span").textContent="生成中…";
+  statusEl.textContent="Depthモデルを準備中…（初回約27MB）";errEl.textContent="";
+  try{
+    const {ort,session}=await loadDepthSession();
+    if(serial!==depthGenerationSerial||epoch!==imageEpoch())return;
+    const sourceWidth=sourceImage.naturalWidth||sourceImage.width,sourceHeight=sourceImage.naturalHeight||sourceImage.height;
+    const scale=Math.min(1,518/Math.max(sourceWidth,sourceHeight));
+    const width=Math.max(14,Math.round(sourceWidth*scale/14)*14),height=Math.max(14,Math.round(sourceHeight*scale/14)*14);
+    const inputCanvas=document.createElement("canvas");inputCanvas.width=width;inputCanvas.height=height;
+    const context=inputCanvas.getContext("2d",{willReadFrequently:true});context.drawImage(sourceImage,0,0,width,height);
+    const pixels=context.getImageData(0,0,width,height).data,tensorData=new Float32Array(3*width*height);
+    const mean=[.485,.456,.406],std=[.229,.224,.225],plane=width*height;
+    for(let index=0;index<plane;index++)for(let channel=0;channel<3;channel++)tensorData[channel*plane+index]=(pixels[index*4+channel]/255-mean[channel])/std[channel];
+    statusEl.textContent="端末内でDepthを推論中…";
+    const inputName=session.inputNames[0],feeds={[inputName]:new ort.Tensor("float32",tensorData,[1,3,height,width])};
+    const output=await withTimeout(session.run(feeds),120000,"Depth推論");
+    if(serial!==depthGenerationSerial||epoch!==imageEpoch())return;
+    const tensor=output[session.outputNames[0]],dims=tensor.dims;
+    const outHeight=dims[dims.length-2],outWidth=dims[dims.length-1],gray=normalizeRelativeDepth(tensor.data);
+    const map=document.createElement("canvas");map.width=outWidth;map.height=outHeight;
+    const mapContext=map.getContext("2d"),image=mapContext.createImageData(outWidth,outHeight);
+    for(let index=0;index<gray.length;index++){const value=gray[index],offset=index*4;image.data[offset]=image.data[offset+1]=image.data[offset+2]=value;image.data[offset+3]=255}
+    mapContext.putImageData(image,0,0);
+    depthMapCanvas=map;uploadMapImage(depthTex,gl.TEXTURE1,map);updateDepthMesh(map);
+    hasDepthMap=true;depthSource="Depth Anything V2 Small（端末内）";updateMapStatus("自動生成完了");
+    statusEl.textContent="Depth自動生成完了";syncLayeringControls();
+  }catch(error){
+    console.error("Depth generation failed:",error);
+    errEl.textContent="Depth自動生成に失敗しました。手動Depth読込は引き続き使えます。詳細: "+(error&&error.message||error);
+    statusEl.textContent="Depth自動生成失敗";
+  }finally{
+    if(serial===depthGenerationSerial){button.disabled=!hasImage;button.querySelector("span").textContent="Depth自動"}
+  }
 }
 
 // 前景の透明部のRGBを輪郭の色で埋めてから転送する。
@@ -4238,7 +4363,11 @@ function loadMapFile(file,kind){
     // 読込中に別の画像・デモへ切り替わっていたら、遅れて届いた深度／マスクは捨てる。
     if(mapEpoch!==imageEpoch())return;
     if(kind==="depth"){
-      uploadMapImage(depthTex,gl.TEXTURE1,img);
+      depthMapCanvas=document.createElement("canvas");
+      depthMapCanvas.width=img.naturalWidth||img.width;depthMapCanvas.height=img.naturalHeight||img.height;
+      depthMapCanvas.getContext("2d").drawImage(img,0,0,depthMapCanvas.width,depthMapCanvas.height);
+      uploadMapImage(depthTex,gl.TEXTURE1,depthMapCanvas);
+      updateDepthMesh(depthMapCanvas);
       hasDepthMap=true;
       depthSource=file.name;
     }else{
@@ -4263,6 +4392,7 @@ function loadMapFile(file,kind){
 
 $("#depthFile").addEventListener("change",event=>loadMapFile(event.target.files?.[0],"depth"));
 $("#subjectMaskFile").addEventListener("change",event=>loadMapFile(event.target.files?.[0],"mask"));
+$("#autoDepth").addEventListener("click",generateDepthOnDevice);
 $("#clearMaps").addEventListener("click",()=>clearMaps());
 
 async function createImageSegmenter(){
@@ -5733,8 +5863,28 @@ for(const id of ["enableHologram","enableRelief","enableVibration","enableDepthL
 function syncSpatialControls(){
   const enabled=$("#enableSpatial").checked;
   for(const id of ["spatialStrength","zeroParallax","viewDepth"])$("#"+id).disabled=!enabled;
+  $("#meshStrength").disabled=!$("#enableMesh").checked;
 }
 $("#enableSpatial").addEventListener("input",syncSpatialControls);
+$("#enableMesh").addEventListener("input",syncSpatialControls);
+
+const DEPTH_COMFORT_PRESETS={
+  comfort:{depth:.026,spatialStrength:.50,zeroParallax:.50,viewDepth:0,edgeCleanup:.76,meshStrength:.38,sbsEyeSeparation:.025},
+  standard:{depth:.040,spatialStrength:.72,zeroParallax:.45,viewDepth:0,edgeCleanup:.62,meshStrength:.60,sbsEyeSeparation:.035},
+  pop:{depth:.058,spatialStrength:.88,zeroParallax:.40,viewDepth:0,edgeCleanup:.70,meshStrength:.82,sbsEyeSeparation:.050}
+};
+let applyingDepthPreset=false;
+function applyDepthComfortPreset(name){
+  const preset=DEPTH_COMFORT_PRESETS[name];if(!preset)return;
+  applyingDepthPreset=true;
+  for(const [id,value] of Object.entries(preset))$("#"+id).value=String(value);
+  $("#enableSpatial").checked=true;$("#enableMesh").checked=true;
+  applyingDepthPreset=false;syncSpatialControls();
+}
+$("#depthComfort").addEventListener("change",event=>applyDepthComfortPreset(event.target.value));
+for(const id of ["depth","spatialStrength","zeroParallax","viewDepth","edgeCleanup","meshStrength","sbsEyeSeparation"]){
+  $("#"+id).addEventListener("input",()=>{if(!applyingDepthPreset)$("#depthComfort").value="custom"});
+}
 
 function syncContourCropAvailability(){
   const available=hasSubjectMask;
@@ -5744,6 +5894,7 @@ function syncContourCropAvailability(){
 function syncLayeringControls(){
   $("#layerFromMask").disabled=!sourceImage||!subjectMaskCanvas;
   $("#lfStart").disabled=!sourceImage||!subjectMaskCanvas;
+  $("#autoDepth").disabled=!sourceImage;
 }
 function characterPlacementValues(){
   return {
@@ -5791,7 +5942,7 @@ const EDIT_CONTROL_IDS=[
   "effectMode","effectStrength","combineEffects","enableHologram","enableRelief","enableVibration","enableDepthLayers","enableTrickPortal",
   "hologramStrength","reliefStrength","vibrationStrength","vibrationHorizontal","vibrationVertical","vibrationSpeed","depthLayerStrength","trickPortalStrength",
   "edgeCleanup","hologramNearSuppression","lightX","lightY","lightingStrength","depth","cx","cy","radius",
-  "enableSpatial","spatialStrength","zeroParallax","viewDepth","contourCrop","cropFeather",
+  "depthComfort","enableSpatial","spatialStrength","zeroParallax","viewDepth","enableMesh","meshStrength","sbsEyeSeparation","contourCrop","cropFeather",
   "characterScale","characterOffsetX","characterOffsetY","bgLayerStrength","sceneHarmonize","sceneShadow"
 ];
 
@@ -6693,13 +6844,13 @@ async function startFace(){
   try{
     statusEl.textContent="カメラ動作中・顔検出モジュール読込中…";
     if(faceLandmarker && typeof faceLandmarker.close==="function") faceLandmarker.close();
-    faceScaleBaseline=0;
-    targetZ=0;
+    faceFiltered={x:0,y:0,z:0};targetZ=0;calibrateFaceTracking();
     const nextLandmarker=await createFaceLandmarker();
     if(session!==cameraSession){if(typeof nextLandmarker?.close==="function")nextLandmarker.close();return}
     faceLandmarker=nextLandmarker;
     detectFailStreak=0;
     trackingOn=true;
+    $("#calibrateFace").disabled=false;
     $("#viewInputMode").value="gaze";
     cameraButton.textContent="追跡中";
     statusEl.textContent="顔を探しています…";
@@ -6707,6 +6858,7 @@ async function startFace(){
     if(session!==cameraSession)return;
     trackingOn=false;
     faceLandmarker=null;
+    $("#calibrateFace").disabled=true;$("#calibrateFace").textContent="顔追跡を中央合わせ";
     errEl.textContent="カメラは起動しましたが、顔検出の準備に失敗しました。ドラッグ操作は使用できます。詳細: "+cameraErrorMessage(error)+(cameraNotice?" ／ "+cameraNotice:"");
     statusEl.textContent="カメラ動作中・ドラッグ操作モード";
     cameraButton.textContent="顔追跡を再試行";
@@ -6742,7 +6894,8 @@ function stopCamera({announce=true}={}){
   stream=null;
   video.pause();
   video.srcObject=null;
-  faceScaleBaseline=0;targetZ=0;
+  faceScaleBaseline=0;targetZ=0;faceCalibrationSamples=[];faceLastMeasurement=null;faceFiltered={x:0,y:0,z:0};
+  $("#calibrateFace").disabled=true;$("#calibrateFace").textContent="顔追跡を中央合わせ";
   $("#camera").disabled=false;
   $("#camera").textContent="カメラ開始";
   $("#stopCamera").disabled=true;
@@ -6819,27 +6972,75 @@ function selectViewInput(){
   else {targetX=gazeTargetX;targetY=gazeTargetY}
 }
 
+function facePointAverage(lm,indices){
+  let x=0,y=0,count=0;
+  for(const index of indices){const point=lm[index];if(!point)continue;x+=point.x;y+=point.y;count++}
+  return count?{x:x/count,y:y/count}:null;
+}
+function robustFaceMeasurement(lm){
+  const leftEye=lm[33],rightEye=lm[263];
+  const leftCenter=facePointAverage(lm,[33,133,159,145]),rightCenter=facePointAverage(lm,[263,362,386,374]);
+  const cheeks=facePointAverage(lm,[234,454]),nose=lm[1];
+  if(!leftEye||!rightEye||!leftCenter||!rightCenter||!nose)return null;
+  const eyeMid={x:(leftCenter.x+rightCenter.x)/2,y:(leftCenter.y+rightCenter.y)/2};
+  const center={x:eyeMid.x*.62+nose.x*.28+(cheeks?.x??eyeMid.x)*.10,y:eyeMid.y*.62+nose.y*.28+(cheeks?.y??eyeMid.y)*.10};
+  const eyeSpan=Math.hypot(leftCenter.x-rightCenter.x,leftCenter.y-rightCenter.y);
+  return eyeSpan>.01?{x:center.x,y:center.y,scale:eyeSpan}:null;
+}
+function median(values){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)]}
+function calibrateFaceTracking(){
+  faceCalibrationSamples=[];faceNeutral={x:.5,y:.5,scale:0};faceScaleBaseline=0;faceLastMeasurement=null;
+  $("#calibrateFace").textContent="正面を向いてください…";statusEl.textContent="顔追跡を中央合わせ中…";
+}
+function updateFaceTracking(measurement,now){
+  if(!measurement){
+    if(now-faceLastSeen<=FACE_LOSS_HOLD_MS)return false;
+    faceFiltered.x*=.88;faceFiltered.y*=.88;faceFiltered.z*=.90;
+    gazeTargetX=faceFiltered.x;gazeTargetY=faceFiltered.y;targetZ=faceFiltered.z;
+    return false;
+  }
+  if(faceLastMeasurement){
+    const jump=Math.hypot(measurement.x-faceLastMeasurement.x,measurement.y-faceLastMeasurement.y);
+    const scaleRatio=measurement.scale/Math.max(.001,faceLastMeasurement.scale);
+    if(jump>.16||scaleRatio<.58||scaleRatio>1.72)return false;
+  }
+  faceLastMeasurement=measurement;faceLastSeen=now;
+  if(faceCalibrationSamples.length<FACE_CALIBRATION_FRAMES){
+    faceCalibrationSamples.push(measurement);
+    faceNeutral={x:median(faceCalibrationSamples.map(value=>value.x)),y:median(faceCalibrationSamples.map(value=>value.y)),scale:median(faceCalibrationSamples.map(value=>value.scale))};
+    faceScaleBaseline=faceNeutral.scale;
+    if(faceCalibrationSamples.length<FACE_CALIBRATION_FRAMES){faceFiltered={x:0,y:0,z:0};gazeTargetX=0;gazeTargetY=0;targetZ=0;return false}
+    $("#calibrateFace").textContent="顔追跡を中央合わせ";
+  }
+  if(faceNeutral.scale<=0)return false;
+  const raw={
+    x:Math.max(-1,Math.min(1,(faceNeutral.x-measurement.x)*3.0)),
+    y:Math.max(-1,Math.min(1,(faceNeutral.y-measurement.y)*3.0)),
+    z:Math.max(-.70,Math.min(.70,(measurement.scale/faceNeutral.scale-1)*2.2))
+  };
+  const elapsed=Math.max(.008,Math.min(.08,(now-(updateFaceTracking.lastAt||now-16))/1000));updateFaceTracking.lastAt=now;
+  const speed=Math.hypot(raw.x-faceFiltered.x,raw.y-faceFiltered.y),alpha=1-Math.exp(-(5+Math.min(16,speed*30))*elapsed);
+  for(const axis of ["x","y","z"]){const delta=raw[axis]-faceFiltered[axis];if(Math.abs(delta)>(axis==="z"?.018:.012))faceFiltered[axis]+=delta*alpha}
+  gazeTargetX=faceFiltered.x;gazeTargetY=faceFiltered.y;targetZ=faceFiltered.z;
+  return true;
+}
+$("#calibrateFace").addEventListener("click",calibrateFaceTracking);
+
 function detect(now){
-  if(!trackingOn||!faceLandmarker||video.readyState<2||now-lastDetect<35)return;
+  const detectInterval=faceInferenceMs<22?18:35;
+  if(!trackingOn||!faceLandmarker||video.readyState<2||now-lastDetect<detectInterval)return;
   lastDetect=now;
   if(video.currentTime===lastVideoTime)return;
   lastVideoTime=video.currentTime;
   try{
-    const r=faceLandmarker.detectForVideo(video,now);
+    const inferenceStart=performance.now(),r=faceLandmarker.detectForVideo(video,now);
+    faceInferenceMs=faceInferenceMs*.85+(performance.now()-inferenceStart)*.15;
     const lm=r.faceLandmarks && r.faceLandmarks[0];
     if(lm){
-      const nose=lm[1];
-      const leftEye=lm[33],rightEye=lm[263];
-      const eyeSpan=Math.hypot(leftEye.x-rightEye.x,leftEye.y-rightEye.y);
-      if(eyeSpan>0.01){
-        if(faceScaleBaseline<=0)faceScaleBaseline=eyeSpan;
-        targetZ=Math.max(-0.70,Math.min(0.70,(eyeSpan/faceScaleBaseline-1.0)*2.2));
-      }
-      gazeTargetX=Math.max(-1,Math.min(1,(0.5-nose.x)*3.0));
-      gazeTargetY=Math.max(-1,Math.min(1,(0.5-nose.y)*3.0));
+      updateFaceTracking(robustFaceMeasurement(lm),now);
       statusEl.textContent=`FACE ${gazeTargetX.toFixed(2)}, ${gazeTargetY.toFixed(2)}, Z ${targetZ.toFixed(2)}`;
     }else{
-      targetZ=0;
+      updateFaceTracking(null,now);
       statusEl.textContent="顔を探しています…";
     }
     detectFailStreak=0;
@@ -7566,13 +7767,12 @@ function render(now){
     if(renderErrorStreak===1||renderErrorStreak%300===0){console.error("render error:",error);errEl.textContent="描画エラー: "+(error&&error.message||error)}
   }
 }
-function renderFrame(now){
+function renderFrame(now,{staticFrame=false,eyeOffset=0}={}){
   resize();
-  detect(now);
-  selectViewInput();
+  if(!staticFrame){detect(now);selectViewInput()}
   const cameraBackgroundActive=updateCameraBackgroundTexture()&&hasLayeredDemo;
   const deltaSeconds=Math.max(0.001,Math.min(0.05,(now-lastRenderTime)/1000));
-  lastRenderTime=now;
+  if(!staticFrame)lastRenderTime=now;
   const viewFollow=smoothingFactor(7.7,deltaSeconds);
   const nearFollow=smoothingFactor(16.5,deltaSeconds);
   const midFollow=smoothingFactor(7.0,deltaSeconds);
@@ -7580,22 +7780,22 @@ function renderFrame(now){
   // ダイナミック等では、操作がなくても視点をゆっくり周回させて立体感を出す（操作中は弱める）。
   const driftAmp=motionStyle().drift*(dragging?0.35:1)*(reduceMotion.matches?0:1)*($("#autoMotion").checked?1:0)*($("#viewInputMode").value==="pointer"?1:0);
   const driftX=Math.sin(now*0.00052)*driftAmp,driftY=Math.sin(now*0.00037+1.1)*driftAmp*0.55;
-  viewX+=(targetX+driftX-viewX)*viewFollow;
-  viewY+=(targetY+driftY-viewY)*viewFollow;
-  viewZ+=(targetZ-viewZ)*smoothingFactor(6.0,deltaSeconds);
-  nearViewX+=(viewX-nearViewX)*nearFollow;
-  nearViewY+=(viewY-nearViewY)*nearFollow;
-  midViewX+=(viewX-midViewX)*midFollow;
-  midViewY+=(viewY-midViewY)*midFollow;
-  farViewX+=(viewX-farViewX)*farFollow;
-  farViewY+=(viewY-farViewY)*farFollow;
-  const autoRigActive=updateRigMotion(now,deltaSeconds);
+  if(!staticFrame){
+    viewX+=(targetX+driftX-viewX)*viewFollow;
+    viewY+=(targetY+driftY-viewY)*viewFollow;
+    viewZ+=(targetZ-viewZ)*smoothingFactor(6.0,deltaSeconds);
+    nearViewX+=(viewX-nearViewX)*nearFollow;nearViewY+=(viewY-nearViewY)*nearFollow;
+    midViewX+=(viewX-midViewX)*midFollow;midViewY+=(viewY-midViewY)*midFollow;
+    farViewX+=(viewX-farViewX)*farFollow;farViewY+=(viewY-farViewY)*farFollow;
+  }
+  const autoRigActive=staticFrame?Boolean(activeRigProfile&&hasLayeredDemo&&$("#autoMotion").checked):updateRigMotion(now,deltaSeconds);
+  const drawViewX=viewX+eyeOffset;
 
   gl.useProgram(prog);
-  gl.uniform2f(U.u_view,viewX,viewY);
-  gl.uniform2f(U.u_viewNear,nearViewX,nearViewY);
-  gl.uniform2f(U.u_viewMid,midViewX,midViewY);
-  gl.uniform2f(U.u_viewFar,farViewX,farViewY);
+  gl.uniform2f(U.u_view,drawViewX,viewY);
+  gl.uniform2f(U.u_viewNear,nearViewX+eyeOffset,nearViewY);
+  gl.uniform2f(U.u_viewMid,midViewX+eyeOffset,midViewY);
+  gl.uniform2f(U.u_viewFar,farViewX+eyeOffset,farViewY);
   gl.uniform1f(U.u_depth,parseFloat($("#depth").value));
   gl.uniform2f(U.u_center,parseFloat($("#cx").value),1-parseFloat($("#cy").value));
   gl.uniform1f(U.u_radius,parseFloat($("#radius").value));
@@ -7752,7 +7952,15 @@ function renderFrame(now){
   const manualViewZ=parseFloat($("#viewDepth").value);
   const effectiveViewZ=Math.max(-1,Math.min(1,manualViewZ+(reduceMotion.matches ? 0 : viewZ)));
   gl.uniform1f(U.u_viewZ,effectiveViewZ);
-  gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.uniform2f(U.u_meshView,drawViewX,viewY);
+  gl.uniform1f(U.u_meshStrength,$("#enableMesh").checked&&hasDepthMap&&!reduceMotion.matches ? parseFloat($("#meshStrength").value) : 0);
+  gl.uniform1f(U.u_meshZeroParallax,parseFloat($("#zeroParallax").value));
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,meshDepthBuffer);gl.enableVertexAttribArray(aMeshDepth);gl.vertexAttribPointer(aMeshDepth,1,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,depthGridIndexBuffer);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.drawElements(gl.TRIANGLES,depthGrid.indices.length,gl.UNSIGNED_SHORT,0);
+  if(staticFrame)return;
   updateRigDebugStatus(autoRigActive);
   drawGuides(now);
 
@@ -7774,6 +7982,36 @@ function renderFrame(now){
   }
 }
 requestAnimationFrame(render);
+
+function readWebGLFrame(){
+  const width=canvas.width,height=canvas.height,pixels=new Uint8Array(width*height*4);
+  gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  const raw=document.createElement("canvas");raw.width=width;raw.height=height;
+  raw.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),width,height),0,0);
+  const upright=document.createElement("canvas");upright.width=width;upright.height=height;
+  const context=upright.getContext("2d");context.translate(0,height);context.scale(1,-1);context.drawImage(raw,0,0);
+  return upright;
+}
+function canvasPngBlob(source){return new Promise((resolve,reject)=>source.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG変換に失敗しました")),"image/png"))}
+async function saveSBSImage(fullWidth){
+  if(!hasImage){errEl.textContent="先に画像を選択してください。";return}
+  const button=$(fullWidth?"#saveFullSBS":"#saveHalfSBS"),originalText=button.textContent;button.disabled=true;button.textContent="描画中…";
+  try{
+    const separation=parseFloat($("#sbsEyeSeparation").value),now=performance.now();
+    renderFrame(now,{staticFrame:true,eyeOffset:-separation*.5});const left=readWebGLFrame();
+    renderFrame(now,{staticFrame:true,eyeOffset:separation*.5});const right=readWebGLFrame();
+    renderFrame(now,{staticFrame:true,eyeOffset:0});
+    const output=document.createElement("canvas");output.width=fullWidth?left.width*2:left.width;output.height=left.height;
+    const context=output.getContext("2d"),panelWidth=output.width/2;
+    context.drawImage(left,0,0,panelWidth,output.height);context.drawImage(right,panelWidth,0,panelWidth,output.height);
+    const blob=await canvasPngBlob(output),url=URL.createObjectURL(blob),anchor=document.createElement("a");
+    anchor.href=url;anchor.download=`P3D_${fullWidth?"Full":"Half"}_SBS_${APP_VERSION.replaceAll(".","")}.png`;document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(function(){URL.revokeObjectURL(url)},30000);
+    statusEl.textContent=`${fullWidth?"Full":"Half"}-SBS画像を保存しました`;
+  }catch(error){console.error("SBS export failed:",error);errEl.textContent="SBS画像を保存できませんでした: "+(error&&error.message||error)}
+  finally{button.disabled=false;button.textContent=originalText}
+}
+$("#saveHalfSBS").addEventListener("click",()=>saveSBSImage(false));
+$("#saveFullSBS").addEventListener("click",()=>saveSBSImage(true));
 // 自動検証用の読み取り専用フック（?p3dTest 付きURLのときだけ公開）。
 // ================= マスク（アクセサリ・髪・服などの個別領域） =================
 // 画像座標（0-1）をグリッド（最大640px）へ量子化した2値マスクを最大4件持つ。

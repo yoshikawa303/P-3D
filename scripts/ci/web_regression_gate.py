@@ -795,6 +795,24 @@ def main() -> int:
         subprocess.run([node, "-e", mask_test], check=True)
         print("PASS: enclosed person-mask hole repair")
 
+        owl3d_math_test = "\n".join(
+            [
+                extract_js_function(html, "normalizeRelativeDepth"),
+                extract_js_function(html, "facePointAverage"),
+                extract_js_function(html, "robustFaceMeasurement"),
+                "const normalized=normalizeRelativeDepth(new Float32Array([0,1,2,3,1000]));",
+                'if(normalized[0]!==0||normalized[3]!==255||normalized[4]!==255)throw new Error("Depth percentile normalization failed");',
+                "const lm=Array.from({length:468},()=>({x:.5,y:.5}));",
+                "for(const i of [33,133,159,145])lm[i]={x:.4,y:.45};",
+                "for(const i of [263,362,386,374])lm[i]={x:.6,y:.45};",
+                "lm[1]={x:.5,y:.5};lm[234]={x:.35,y:.52};lm[454]={x:.65,y:.52};",
+                "const face=robustFaceMeasurement(lm);",
+                'if(!face||Math.abs(face.x-.5)>.001||face.scale<.19)throw new Error("Robust face measurement failed");',
+            ]
+        )
+        subprocess.run([node, "-e", owl3d_math_test], check=True)
+        print("PASS: OWL3D depth normalization and multi-landmark face measurement")
+
         rig_fixture = {
             "format": "P3D-PseudoLive2D-Rig",
             "version": 1,
@@ -1271,6 +1289,29 @@ def main() -> int:
     require("personMapsFromResult(separated.result,separated.maskCanvas);" in html and "separated.overlay?separated.maskCanvas:null" not in html, "文字のない画像で精密化した人物マスクが捨てられています")
     # R261125-04 (B10): 目・眉の縦半径の下限が縦横比を考慮する（縦長写真で縦に膨らまない）
     require("width*.42*aspect" in html and "width*.16*aspect" in html and "mouthWidth*.18*aspect" in html, "目・眉・口の縦半径の下限が縦横比を掛けていません")
+    # R261202-02: OWL3D Shift分析から取り入れた品質改善
+    for element_id, label in [
+        ("autoDepth", "端末内Depth自動生成"),
+        ("depthComfort", "立体感プリセット"),
+        ("enableMesh", "2.5Dメッシュ切替"),
+        ("meshStrength", "2.5Dメッシュ強度"),
+        ("saveHalfSBS", "Half-SBS画像保存"),
+        ("saveFullSBS", "Full-SBS画像保存"),
+        ("sbsEyeSeparation", "SBS眼間視差"),
+        ("calibrateFace", "顔追跡中央合わせ"),
+    ]:
+        require(f'id="{element_id}"' in html, f"{label}のUIがありません")
+    require("depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx" in html, "Depth Anything V2 Smallの固定版モデルURLがありません")
+    require("function normalizeRelativeDepth(" in html and "function generateDepthOnDevice(" in html, "端末内Depth推論または外れ値に強い正規化がありません")
+    require('withTimeout(ort.InferenceSession.create(DEPTH_MODEL_URL' in html and 'withTimeout(session.run(feeds),120000,"Depth推論")' in html, "Depthモデル読込／推論のタイムアウトがありません")
+    require("function applyDepthComfortPreset(" in html and "comfort:" in html and "standard:" in html and "pop:" in html, "Comfort／Standard／Popプリセットがありません")
+    require("attribute float a_meshDepth;" in html and "uniform float u_meshStrength;" in html and "gl.drawElements(gl.TRIANGLES" in html, "Depthグリッドの2.5Dメッシュ描画がありません")
+    require("function updateDepthMesh(" in html and "function createDepthGrid(" in html, "Depth Mapを2.5Dメッシュへ反映していません")
+    require("function saveSBSImage(" in html and "readWebGLFrame(" in html, "左右眼を別視点で描画するSBS画像保存がありません")
+    require("function robustFaceMeasurement(" in html and "function updateFaceTracking(" in html, "複数ランドマークと外れ値抑制を使う顔追跡安定化がありません")
+    require("FACE_LOSS_HOLD_MS" in html and "faceCalibrationSamples" in html, "顔消失時のホールド／再センタリングまたは再較正がありません")
+    require('APP_VERSION="2026.12.02"' in html and 'APP_BUILD="owl3d-quality r15"' in html, "OWL3D品質改善版のバージョンが不正です")
+    print("PASS: OWL3D-derived depth generation, stabilized tracking, comfort presets, 2.5D mesh, SBS output")
     print("PASS: review R261122-02 regressions (camera session token, detect errors, stale segmentation, shader/context errors, drag pointer ids, aria sync)")
     print("PASS: Cross-AI governance documents")
     return 0

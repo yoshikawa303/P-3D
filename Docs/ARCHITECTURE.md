@@ -8,15 +8,16 @@ P-3DはGitHub Pagesで配信する静的Webアプリである。
 バンドル済みデモ背景＋透過立ち絵 ┐
 ユーザー画像 ── 人物／物体マスク ┼─ 透過前景＋端末内擬似補完背景（任意実行）
               └─ MediaPipe人物6カテゴリ分離
-                                     └─ 任意Depth Map（白=手前）
+                                     ├─ 任意Depth Map（白=手前）
+                                     └─ Depth Anything V2 Small（端末内・明示実行）
   ↓
 WebGL image / depth / subject-mask textures
   ↓
-前面／背面／選択Webカメラ → MediaPipe Face Landmarker → 鼻位置 + 両目間隔
+前面／背面／選択Webカメラ → MediaPipe Face Landmarker → 複数の目・鼻・頬 + 両目間隔
   ├─ 同じ映像を任意で背景テクスチャへ転送
 端末傾き → DeviceOrientation（ユーザー操作で許可・中央合わせ）
   ↓
-viewX / viewY / viewZ → WebGL parallax + near/far view
+viewX / viewY / viewZ → WebGL parallax + near/far view + 64×64 Depth mesh Off-Axis投影
   ├─ 共通エフェクト合成・境界限定ソフトブラー
   ├─ マスク輪郭による非破壊切り抜き・境界フェザー
   └─ alpha輪郭自動リグ → 瞬き／呼吸＋最大12部位の階層ばね → 接地固定の局所UV変形
@@ -81,7 +82,7 @@ fragment shaderでは透過立ち絵のalphaを対象マスクにし、4つのco
 
 `裸眼3D強調`は、`画面面Depth`をゼロ視差面としてDepth値との差を視差へ変換する。これにより手前と奥が同じ方向へずれる平面移動を避け、画面面より手前は視点と逆、奥は視点と同方向へ相対移動する。移動後の人物マスクを9タップで再評価して動的遮蔽を作り、低解像度マスクの階段状輪郭を抑える。さらに被写体背後の接地影と画面端に固定した弱い空間陰影を加え、表示面を窓として知覚しやすくする。
 
-Face Landmarkerの両目間隔は追跡開始時を基準値とし、顔が近づいた／離れた割合を`viewZ`へ変換する。`前後視点`スライダは同じ経路を手動確認できる。X／Y／Zと近景／中景／遠景の追従値は、固定割合ではなくフレーム間の経過秒から指数平滑係数を求めるため、60Hzと120Hzで追従時間が大きく変わらない。`prefers-reduced-motion`時は自動の前後追跡を止め、手動値だけを使用する。
+Face Landmarkerの複数ランドマークは18フレームの中央値を基準位置・基準距離とし、顔が近づいた／離れた割合を`viewZ`へ変換する。`前後視点`スライダは同じ経路を手動確認できる。X／Y／Zと近景／中景／遠景の追従値は、固定割合ではなくフレーム間の経過秒から指数平滑係数を求めるため、60Hzと120Hzで追従時間が大きく変わらない。`prefers-reduced-motion`時は自動の前後追跡を止め、手動値だけを使用する。
 
 これは通常ディスプレイで1人の視点に合わせるHead-Coupled Perspectiveである。左右眼へ独立画像を提示する光学系は使わないため、両眼視差を持つ真の裸眼ステレオは提供しない。
 
@@ -114,6 +115,8 @@ Face Landmarkerの両目間隔は追跡開始時を基準値とし、顔が近�
 ### Depth Map・人物／物体マスク
 
 - Depth Mapはグレースケール画像を端末内で読み込み、黒を遠方、白を手前として扱う。
+- `Depth自動`は固定コミットのDepth Anything V2 Small量子化ONNX（約27.3MB）を明示操作時だけ取得する。入力は長辺518px以下・各辺14の倍数へ縮小し、ImageNet平均／標準偏差で正規化する。推論結果は2〜98 percentileで外れ値を切って0〜255へ変換し、既存の`depthTex`へ接続する。画像と推論テンソルは端末外へ送信しない。失敗時は既存画像、手動Depth、人物マスク経路を維持する。
+- 実Depthがある場合、同じDepthを65×65頂点（64×64セル）の`a_meshDepth`へダウンサンプルし、頂点shaderでゼロ視差面との差、視点X/Y、エッジ固定を使ったOff-Axis投影を行う。fragment shaderの多層視差・遮蔽・照明も併用する。`prefers-reduced-motion`時またはDepth未使用時はメッシュ強度を0にする。
 - 人物／物体マスクは黒を背景、白を対象として扱う。newMosaic、画像編集ソフト、任意のセグメンテーション処理が生成したPNGを共通入力にできる。
 - `人物を自動分離`は、選択済み画像をMediaPipe Image Segmenterへ渡し、背景、髪、身体の肌、顔の肌、服、その他の6カテゴリを端末内で推論する。髪、身体の肌、顔の肌、服を基準に1px収縮後の主被写体を1px復元し、離れた文字や背景小物の誤検知を除外する。結果画像はサーバーへ送信しない。
 - `withTimeout`でMediaPipeの人物分離モデル読込（45秒）・推論（30秒）・姿勢検出モデル読込（45秒）を打ち切り、停止時は既存の失敗表示経路（手動マップ利用可）へ戻す。
@@ -203,6 +206,10 @@ GPUでFaceLandmarker生成
 
 方向指定時は、許可済みでカメラ名が読める場合にラベル（front／背面／FaceTime等）が一致するカメラを優先し、次に`facingMode: exact`、最後に`ideal`へ緩める。取得したtrackの`facingMode`が要求と異なる場合や、Macの連係カメラ（USB／無線接続したiPhone）でフロントを要求した場合は、エラー欄に理由を表示する。連係カメラはiPhoneの背面カメラだけを提供し`facingMode`も返さないため、Mac上のブラウザからiPhoneのフロントカメラへ切り替えることはできない。鏡像表示はtrackの`facingMode`、無い場合（デスクトップ用カメラ）は利用者を向くものとして決める。
 
+Face Landmarkerの各結果は、左右それぞれ4点の目中心、鼻、両頬から顔中心と両目間隔を求める。開始時と手動中央合わせ時は18フレームの中央値で中立位置・基準距離を較正する。前フレームからの過大な位置／大きさジャンプは外れ値として捨て、速度適応平滑化と静止デッドバンドを適用する。顔を失って260msまでは直前値を保持し、それ以降は中央へ減衰させる。推論時間に応じて検出間隔を約18ms／35msへ切り替え、描画ループを不必要に塞がない。
+
+`Comfort / Standard / Pop`は、視差量、空間強調、ゼロ視差面、前後視点、輪郭補正、メッシュ強度、SBS眼間視差を一組で設定する。個別値の変更後は`カスタム`表示へ移る。SBS保存は現在フレームを眼間視差の±半分で2回静止描画し、`gl.readPixels`で読み出してHalf（元幅）またはFull（元幅×2）の左右並びPNGにする。動画ストリーム出力は行わない。
+
 ## 3. 外部依存
 
 |用途|固定参照|
@@ -211,8 +218,10 @@ GPUでFaceLandmarker生成
 |MediaPipe WASM|`@mediapipe/tasks-vision@1.0.1/wasm`|
 |Face Landmarker model|Google Storageの`face_landmarker/float16/1`|
 |Image Segmenter model|Google Storageの`selfie_multiclass_256x256/float32/1`|
+|ONNX Runtime Web|`onnxruntime-web@1.20.1`|
+|Depth Anything V2 Small|`onnx-community/depth-anything-v2-small` commit `4472b736…` の`model_quantized.onnx`|
 
-依存を更新する場合は、配布URLがHTTP 200であること、API互換性、iPhone Safari実機を確認する。
+依存を更新する場合は、配布URLがHTTP 200またはRange取得の206であること、API互換性、iPhone Safari実機を確認する。
 
 ## 4. 状態の分離
 
@@ -222,6 +231,8 @@ GPUでFaceLandmarker生成
 - `trackingOn`: Face Landmarkerが初期化済みでフレーム検出可能。
 - `startingFace`: 起動処理の多重実行を防止。
 - `hasDepthMap` / `hasSubjectMask`: 任意または人物自動分離で生成した補助テクスチャの有無。
+- `depthMapCanvas` / `depthGrid`: 手動または自動生成したDepthのCPU側保持と、65×65頂点へ反映する描画格子。
+- `faceCalibrationSamples` / `faceNeutral` / `faceFiltered`: 顔追跡の中央値較正、中立位置・基準距離、外れ値除去後の平滑化状態。
 - `nearView` / `midView` / `farView`: 同じ顔／ドラッグ視点へ異なる追従係数を適用した多層視差状態。
 - `targetZ` / `viewZ` / `faceScaleBaseline`: 両目間隔から求めた顔の前後移動と平滑化状態。
 - `pointerTarget` / `gazeTarget` / `tiltTarget`: 指・マウス、選択カメラの顔位置、DeviceOrientationの傾きを分離保持し、`viewInputMode`で一つを視点目標へ選ぶ。傾きはユーザー操作で許可し、現在角度を中央へ再校正できる。
@@ -241,7 +252,7 @@ GPUでFaceLandmarker生成
 
 ## 5. 将来構成
 
-9デモ、6つの表現プリセット、複合エフェクト、任意Depth／マスク、端末内擬似背景補完を基準に、一般物体のWeb自動セグメンテーション、マスクへの手描き消去／復元ブラシ、newMosaicのDepth／マスク書出し、オプトイン式の意味的AI Inpainting、Disocclusion補正、Off-Axis Projectionへ段階的に拡張する。各段階でiPhone Safari実機の性能とプライバシーを再評価する。
+9デモ、6つの表現プリセット、複合エフェクト、任意／自動Depth、64×64 Off-Axisメッシュ、端末内擬似背景補完を基準に、一般物体のWeb自動セグメンテーション、マスクへの手描き消去／復元ブラシ、newMosaicのDepth／マスク書出し、オプトイン式の意味的AI Inpainting、Disocclusion補正、SBS動画出力へ段階的に拡張する。各段階でiPhone Safari実機の性能とプライバシーを再評価する。
 
 
 ## アプリ情報と実行環境表示
